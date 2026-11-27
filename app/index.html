@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorldStats — National Statistics Explorer</title>
+<meta name="description" content="Explore real national statistics for 45 countries: population, GDP, GDP per capita, life expectancy, area and density. Data: World Bank, 2023–2024. Works fully offline.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">W</div>
+      <div>
+        <h1>WorldStats</h1>
+        <p class="tagline">National statistics, explored — 45 countries, real data, zero tracking</p>
+      </div>
+    </div>
+    <div class="source-badge">
+      <span class="badge">Source: World Bank</span>
+      <span class="badge">Population &amp; GDP: 2024</span>
+      <span class="badge">Life expectancy: 2023</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis" aria-label="World totals"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab active" data-view="table" role="tab" aria-selected="true">Rankings</button>
+    <button class="tab" data-view="charts" role="tab" aria-selected="false">Charts</button>
+    <button class="tab" data-view="compare" role="tab" aria-selected="false">Compare <span class="compare-count" id="compareCount"></span></button>
+    <button class="tab" data-view="about" role="tab" aria-selected="false">About the data</button>
+  </nav>
+
+  <!-- RANKINGS -->
+  <section id="view-table" class="view active" role="tabpanel">
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search a country…" aria-label="Search countries" autocomplete="off">
+      <select id="regionFilter" aria-label="Filter by region">
+        <option value="">All regions</option>
+      </select>
+      <select id="sortMetric" aria-label="Sort by">
+        <option value="population">Sort: Population</option>
+        <option value="gdp">Sort: GDP</option>
+        <option value="gdpPerCapita">Sort: GDP per capita</option>
+        <option value="lifeExpectancy">Sort: Life expectancy</option>
+        <option value="areaKm2">Sort: Area</option>
+        <option value="density">Sort: Density</option>
+        <option value="name">Sort: Name (A–Z)</option>
+      </select>
+      <button id="sortDir" class="btn" title="Toggle sort direction">↓ Desc</button>
+    </div>
+    <p class="hint" id="tableHint"></p>
+    <div class="table-scroll">
+      <table id="rankTable">
+        <thead>
+          <tr>
+            <th data-key="rank">#</th>
+            <th data-key="name">Country</th>
+            <th data-key="region">Region</th>
+            <th data-key="population" class="num">Population</th>
+            <th data-key="gdp" class="num">GDP (US$)</th>
+            <th data-key="gdpPerCapita" class="num">GDP / capita</th>
+            <th data-key="lifeExpectancy" class="num">Life exp. (yrs)</th>
+            <th data-key="areaKm2" class="num">Area (km²)</th>
+            <th data-key="density" class="num">Density (/km²)</th>
+            <th>Compare</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CHARTS -->
+  <section id="view-charts" class="view" role="tabpanel">
+    <div class="chart-grid">
+      <figure class="card chart-card">
+        <figcaption><h2>Most populous countries</h2><p>Top 10 by population, 2024</p></figcaption>
+        <canvas id="chartPop" width="560" height="360"></canvas>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><h2>Largest economies</h2><p>Top 10 by GDP, 2024 (US$ trillion)</p></figcaption>
+        <canvas id="chartGdp" width="560" height="360"></canvas>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><h2>Longest lives</h2><p>Top 10 by life expectancy at birth, 2023</p></figcaption>
+        <canvas id="chartLife" width="560" height="360"></canvas>
+      </figure>
+      <figure class="card chart-card">
+        <figcaption><h2>Richer &amp; longer-lived?</h2><p>GDP per capita (log scale) vs life expectancy, all 45 countries</p></figcaption>
+        <canvas id="chartScatter" width="560" height="360"></canvas>
+      </figure>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="view-compare" class="view" role="tabpanel">
+    <div class="card compare-picker">
+      <h2>Compare countries</h2>
+      <p class="muted">Pick up to 3 countries. Use the checkboxes in the Rankings table, or add them here.</p>
+      <div class="compare-add">
+        <select id="compareSelect" aria-label="Add a country to compare"></select>
+        <button id="compareAdd" class="btn primary">Add to comparison</button>
+        <button id="compareClear" class="btn">Clear</button>
+      </div>
+      <div class="chips" id="compareChips"></div>
+    </div>
+    <div id="compareEmpty" class="card empty-note">
+      <p>No countries selected yet. Add up to 3 from the list above, or tick the boxes in the Rankings table.</p>
+    </div>
+    <div id="compareResults" hidden>
+      <div class="compare-bars" id="compareBars"></div>
+      <div class="card">
+        <h2>Side by side</h2>
+        <div class="table-scroll">
+          <table id="compareTable">
+            <thead><tr><th>Indicator</th></tr></thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COUNTRY DETAIL -->
+  <section id="view-country" class="view" role="tabpanel">
+    <button id="backToTable" class="btn">← Back to rankings</button>
+    <div id="countryDetail"></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="view-about" class="view" role="tabpanel">
+    <div class="card about">
+      <h2>About the data</h2>
+      <p>Every number on this site comes from the <strong>World Bank World Development Indicators</strong>, the standard open dataset used by researchers, journalists and governments worldwide. The data is released under a <strong>CC BY 4.0</strong> licence.</p>
+      <ul>
+        <li><strong>Population</strong> — mid-year estimate, 2024 (indicator SP.POP.TOTL)</li>
+        <li><strong>GDP</strong> — gross domestic product at current prices, US$, 2024 (NY.GDP.MKTP.CD)</li>
+        <li><strong>GDP per capita</strong> — GDP divided by mid-year population, US$, 2024 (NY.GDP.PCAP.CD)</li>
+        <li><strong>Life expectancy at birth</strong> — years, 2023 (SP.DYN.LE00.IN)</li>
+        <li><strong>Area</strong> — total surface area, km², 2024 (AG.SRF.TOTL.K2)</li>
+        <li><strong>Density</strong> — computed here as population ÷ area (people per km²)</li>
+      </ul>
+      <p>Figures are estimates and are revised by the World Bank over time. The dataset covers 45 countries: the 40 most populous plus five smaller economies (Switzerland, Singapore, Norway, Netherlands, New Zealand) included because they lead on income or longevity. World totals shown in the header are the World Bank world aggregates for the same years.</p>
+      <p class="muted">This site is a single self-contained page. It makes no network requests, stores nothing except an optional best-score-free local preference for your last comparison, and works by opening <code>index.html</code> in any desktop browser.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>WorldStats — data: World Bank World Development Indicators (CC BY 4.0), 2023–2024. Built as a self-contained offline page. No cookies, no tracking, no network requests.</p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
